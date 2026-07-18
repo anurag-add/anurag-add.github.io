@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI for Security Planning — Anurag Deshpande</title>
+  <meta name="description" content="Dual Degree Project: game-theoretic security planning — Stackelberg games, DOBSS, dynamic imperfect-information games, CFR vs SPNE.">
+  <meta property="og:title" content="AI for Security Planning: A Game-Theoretic Approach">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://anurag-add.github.io/research/ddp.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js"></script>
+</head>
+<body>
+<header class="site">
+  <div class="container">
+    <a class="brand" href="/">Anurag Deshpande</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/research/" aria-current="page">Research</a>
+      <a href="/publications.html">Publications</a>
+      <a href="/awards.html">Awards</a>
+      <button id="theme-toggle" aria-label="Toggle color theme">◐ dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <p><a href="/research/">← Research</a></p>
+  <span class="flag">Flagship · Dual Degree Project · IIT Bombay</span>
+  <h1>AI for Security Planning: A Game-Theoretic Approach</h1>
+  <div class="meta-row">
+    <a class="btn" href="https://github.com/anurag-add/ddp-research">Code &amp; thesis</a>
+    <a class="btn" href="https://github.com/anurag-add/ddp-research/blob/main/report/main.pdf">Report (74 pp)</a>
+    <a class="btn" href="#" aria-disabled="true" title="pending">arXiv</a>
+    <!-- TODO from CONTENT: arXiv link -->
+  </div>
+
+  <h2>Abstract</h2>
+  <p>Security of critical infrastructure — border infiltration, counter-terrorism, urban
+    policing — demands patrol strategies that survive strategic adversaries who observe and
+    exploit static plans. <strong>Phase I</strong> formulates the defender-commitment problem as a
+    Stackelberg Security Game solved exactly via a MIQP linearized to a MILP (DOBSS), with an
+    LP-based method for the single-attacker-type case that cuts runtime substantially.
+    <strong>Phase II</strong> extends commitment to dynamic play: multi-round, simultaneous-move,
+    zero-sum stochastic games with imperfect information, represented exactly as
+    extensive-form games. Approximate Nash equilibria are computed by Counterfactual Regret
+    Minimization (CFR); the exact Subgame Perfect Nash Equilibrium (SPNE) is computed by a
+    domain-agnostic backward-induction solver in sub-second time. The central question —
+    <em>is CFR's equilibrium subgame perfect?</em> — is answered theoretically and empirically:
+    the two agree on the equilibrium path and diverge off it.</p>
+
+  <h2>Methodology</h2>
+  <p>A JSON-to-extensive-form toolchain builds the game; CFR and the SPNE solver run side by
+    side; a comparison harness checks path agreement; results feed an interactive game-tree
+    visualizer and a tri-service patrol-planning decision-support demonstrator with
+    Monte-Carlo-calibrated transitions.</p>
+  <figure>
+    <div class="todo">methodology figure from thesis (pipeline diagram / equilibrium figures from addendum)</div>
+  </figure>
+
+  <h2>Results</h2>
+  <ul>
+    <li>DOBSS solves the static SSG exactly; the LP method achieves large runtime reductions at equal solution quality.</li>
+    <li>Exact SPNE over the Markovian (state, round) lattice in sub-second time.</li>
+    <li>CFR ≡ SPNE on the equilibrium path across four calibrated scenario wargames; off-path divergence characterized.</li>
+    <li>Deployed demonstrator: scenario wargames + game-tree visualizer.</li>
+  </ul>
+
+  <div class="tool">
+    <h3>Interactive: Stackelberg stage-game explorer</h3>
+    <p>A minimal 2-target security game. Set the defender's loss at each target when it is
+      left unprotected; the tool computes the defender's optimal randomized patrol
+      (mixed strategy), the attacker's best response, and the game value — live.</p>
+    <div class="controls">
+      <div>
+        <label for="l1">Loss if Target 1 attacked unprotected: <output id="l1v">4</output></label>
+        <input type="range" id="l1" min="1" max="10" step="0.5" value="4">
+      </div>
+      <div>
+        <label for="l2">Loss if Target 2 attacked unprotected: <output id="l2v">7</output></label>
+        <input type="range" id="l2" min="1" max="10" step="0.5" value="7">
+      </div>
+      <div>
+        <label for="cov">Damage reduction when patrolled: <output id="covv">80</output>%</label>
+        <input type="range" id="cov" min="10" max="100" step="5" value="80">
+      </div>
+    </div>
+    <svg class="viz" id="ddp-viz" viewBox="0 0 640 240" role="img" aria-label="Optimal patrol probabilities and attacker response"></svg>
+    <div class="readout">
+      <span class="stat">Patrol T1 <b id="p1">—</b></span>
+      <span class="stat">Patrol T2 <b id="p2">—</b></span>
+      <span class="stat">Attacker target <b id="atk">—</b></span>
+      <span class="stat">Expected defender loss <b id="val">—</b></span>
+    </div>
+    <p class="note">Model: one defender resource, attacker observes the patrol mixture and
+      best-responds; the defender equalizes the attacker's expected payoffs where profitable —
+      the same logic DOBSS scales to many targets, resources, and attacker types.</p>
+  </div>
+
+  <h2>Links</h2>
+  <p><a href="https://github.com/anurag-add/ddp-research">github.com/anurag-add/ddp-research</a> —
+    thesis (LaTeX + PDF), DOBSS solvers, CFR/SPNE pipeline, scenario JSONs, HTML game-tree tools.</p>
+</main>
+
+<footer class="site">
+  <div class="container">
+    <nav>
+      <a href="https://github.com/anurag-add">GitHub</a>
+      <a href="mailto:anuragdeshpande31@gmail.com">Email</a>
+      <a href="/publications.html">Publications</a>
+    </nav>
+    <span>Last updated: 2026-07-19</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const inputs = ["l1", "l2", "cov"];
+
+  function solve() {
+    const l1 = parseFloat($("l1").value), l2 = parseFloat($("l2").value);
+    const red = parseFloat($("cov").value) / 100;
+    $("l1v").textContent = l1; $("l2v").textContent = l2;
+    $("covv").textContent = Math.round(red * 100);
+
+    // Defender patrols T1 with prob p. Attacker's expected damage:
+    // hit T1: l1*(1 - p*red)   hit T2: l2*(1 - (1-p)*red)
+    // Defender minimizes the max; optimum either equalizes or saturates at p∈{0,1}.
+    const dmg1 = (p) => l1 * (1 - p * red);
+    const dmg2 = (p) => l2 * (1 - (1 - p) * red);
+    let p = (l1 - l2 + l2 * red) / (red * (l1 + l2)); // equalizer
+    p = Math.max(0, Math.min(1, p));
+    const candidates = [p, 0, 1];
+    let best = null;
+    for (const c of candidates) {
+      const v = Math.max(dmg1(c), dmg2(c));
+      if (!best || v < best.v) best = { p: c, v: v };
+    }
+    p = best.p;
+    const d1 = dmg1(p), d2 = dmg2(p);
+    const target = d1 > d2 + 1e-9 ? "T1" : d2 > d1 + 1e-9 ? "T2" : "T1 / T2";
+
+    $("p1").textContent = (p * 100).toFixed(0) + "%";
+    $("p2").textContent = ((1 - p) * 100).toFixed(0) + "%";
+    $("atk").textContent = target;
+    $("val").textContent = best.v.toFixed(2);
+    draw(p, d1, d2, Math.max(l1, l2));
+  }
+
+  function draw(p, d1, d2, maxL) {
+    const svg = $("ddp-viz");
+    const bar = (x, y, w, h, fill, rx) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${rx || 3}"/>`;
+    const label = (x, y, t, anchor) =>
+      `<text x="${x}" y="${y}" font-size="13" fill="currentColor" text-anchor="${anchor || "start"}" font-family="system-ui">${t}</text>`;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#14635c";
+    const soft = "#8a94a3";
+    let s = "";
+    // patrol mixture bars
+    s += label(20, 30, "Patrol mixture");
+    s += bar(20, 42, 260 * p, 26, accent);
+    s += bar(20 + 260 * p, 42, 260 * (1 - p), 26, soft);
+    s += label(20, 92, `T1 ${(p * 100).toFixed(0)}%`);
+    s += label(280, 92, `T2 ${((1 - p) * 100).toFixed(0)}%`, "end");
+    // attacker damage bars
+    s += label(360, 30, "Attacker's expected damage");
+    const scale = 240 / (maxL || 1);
+    s += bar(360, 42, Math.max(2, d1 * scale), 22, d1 >= d2 ? accent : soft);
+    s += label(360, 82, `hit T1: ${d1.toFixed(2)}`);
+    s += bar(360, 96, Math.max(2, d2 * scale), 22, d2 > d1 ? accent : soft);
+    s += label(360, 136, `hit T2: ${d2.toFixed(2)}`);
+    s += label(20, 180, "The defender's optimal mixture flattens whichever bar the attacker prefers.", "start");
+    svg.innerHTML = s;
+  }
+
+  inputs.forEach((id) => $(id).addEventListener("input", solve));
+  solve();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robust ML as an Imperfect-Information Game — Anurag Deshpande</title>
+  <meta name="description" content="DS606 project: adversarial robustness as a zero-sum extensive-form game solved with CFR, Double Oracle and Stackelberg LP.">
+  <meta property="og:title" content="Robust ML as an Imperfect-Information Extensive-Form Game">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://anurag-add.github.io/research/ds606.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js"></script>
+</head>
+<body>
+<header class="site">
+  <div class="container">
+    <a class="brand" href="/">Anurag Deshpande</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/research/" aria-current="page">Research</a>
+      <a href="/publications.html">Publications</a>
+      <a href="/awards.html">Awards</a>
+      <button id="theme-toggle" aria-label="Toggle color theme">◐ dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <p><a href="/research/">← Research</a></p>
+  <span class="flag">DS606 · Game Theory for Machine Learning</span>
+  <h1>Robust ML as an Imperfect-Information Extensive-Form Game</h1>
+  <div class="meta-row">
+    <a class="btn" href="https://github.com/anurag-add/ds606-project">Code</a>
+    <a class="btn" href="https://github.com/anurag-add/ds606-project/blob/main/paper.pdf">Paper</a>
+    <a class="btn" href="https://github.com/anurag-add/ds606-project/blob/main/Deck.pdf">Slides</a>
+  </div>
+
+  <h2>Abstract</h2>
+  <p>Adversarial robustness is formulated as a finite zero-sum imperfect-information
+    extensive-form game between an adversary (choosing attacks) and a defender (choosing
+    classifiers) over T = 3 rounds, with a public loss-magnitude signal revealed each round.
+    Solving with CFR — cross-validated against Double Oracle and Stackelberg LP — yields
+    mixed-strategy Nash equilibria with provable minimax accuracy guarantees over 6 defenders
+    (MLP, SVM, RandomForest, KNN, ConvNet, WideResNet-16-4) and 7 attacks on MNIST and CIFAR-10.</p>
+
+  <h2>Key ideas</h2>
+  <ul>
+    <li><strong>Threat-model separation:</strong> L∞-bounded adversarial and corruption attacks get separate payoff matrices and separate equilibria.</li>
+    <li><strong>Gradient-obfuscation accountability:</strong> gradient-free BoundaryAttack bounds non-differentiable defenders.</li>
+    <li><strong>Value of Information:</strong> VoI = V*<sub>EFG</sub> − V*<sub>stage</sub> quantifies what multi-round signalling buys the defender.</li>
+    <li><strong>Adaptive evaluation:</strong> EoT-PGD against the known NE mixture tests whether the equilibrium survives a strategy-aware attacker.</li>
+    <li><strong>Statistical rigor:</strong> Clopper–Pearson exact 95% CIs; ε-Nash certificate with exploitability &lt; 10⁻⁴ at 50k CFR iterations.</li>
+  </ul>
+
+  <div class="tool">
+    <h3>Interactive: CFR convergence playground</h3>
+    <p>Watch regret-matching CFR converge live on a small attacker-vs-defender matrix game.
+      Adjust how strongly each attack punishes each defender; the chart tracks the players'
+      average strategies and the exploitability gap per iteration — all computed in your browser.</p>
+    <div class="controls">
+      <div>
+        <label for="a11">APGD vs Neural net: <output id="a11v">0.60</output></label>
+        <input type="range" id="a11" min="0" max="1" step="0.05" value="0.60">
+      </div>
+      <div>
+        <label for="a12">APGD vs RandomForest: <output id="a12v">0.25</output></label>
+        <input type="range" id="a12" min="0" max="1" step="0.05" value="0.25">
+      </div>
+      <div>
+        <label for="a21">Boundary vs Neural net: <output id="a21v">0.35</output></label>
+        <input type="range" id="a21" min="0" max="1" step="0.05" value="0.35">
+      </div>
+      <div>
+        <label for="a22">Boundary vs RandomForest: <output id="a22v">0.55</output></label>
+        <input type="range" id="a22" min="0" max="1" step="0.05" value="0.55">
+      </div>
+    </div>
+    <canvas id="cfr-chart" width="640" height="260" aria-label="CFR convergence chart" role="img"></canvas>
+    <div class="readout">
+      <span class="stat">Defender NE <b id="def-ne">—</b></span>
+      <span class="stat">Attacker NE <b id="atk-ne">—</b></span>
+      <span class="stat">Game value <b id="gv">—</b></span>
+      <span class="stat">Exploitability <b id="expl">—</b></span>
+    </div>
+    <p class="note">Payoffs are the attacker's success rate. The full project solves the
+      three-round signalled EFG over 6 defenders × 7 attacks with the same machinery.</p>
+  </div>
+
+  <h2>Links</h2>
+  <p><a href="https://github.com/anurag-add/ds606-project">github.com/anurag-add/ds606-project</a> —
+    full pipeline, paper, slides, versioned results.</p>
+</main>
+
+<footer class="site">
+  <div class="container">
+    <nav>
+      <a href="https://github.com/anurag-add">GitHub</a>
+      <a href="mailto:anuragdeshpande31@gmail.com">Email</a>
+      <a href="/publications.html">Publications</a>
+    </nav>
+    <span>Last updated: 2026-07-19</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const ids = ["a11", "a12", "a21", "a22"];
+  let raf = null;
+
+  function runCFR(A) {
+    // A[i][j]: attacker payoff, attacker row (2 attacks), defender col (2 defenders).
+    const T = 4000;
+    const rA = [0, 0], rD = [0, 0], sA = [0, 0], sD = [0, 0];
+    const history = [];
+    const strat = (r) => {
+      const p = r.map((x) => Math.max(0, x)), s = p[0] + p[1];
+      return s > 0 ? [p[0] / s, p[1] / s] : [0.5, 0.5];
+    };
+    for (let t = 1; t <= T; t++) {
+      const pa = strat(rA), pd = strat(rD);
+      // expected utilities
+      const uAtk = [A[0][0] * pd[0] + A[0][1] * pd[1], A[1][0] * pd[0] + A[1][1] * pd[1]];
+      const uDef = [-(A[0][0] * pa[0] + A[1][0] * pa[1]), -(A[0][1] * pa[0] + A[1][1] * pa[1])];
+      const vA = uAtk[0] * pa[0] + uAtk[1] * pa[1];
+      const vD = uDef[0] * pd[0] + uDef[1] * pd[1];
+      rA[0] += uAtk[0] - vA; rA[1] += uAtk[1] - vA;
+      rD[0] += uDef[0] - vD; rD[1] += uDef[1] - vD;
+      sA[0] += pa[0]; sA[1] += pa[1]; sD[0] += pd[0]; sD[1] += pd[1];
+      if (t % 20 === 0 || t === 1) {
+        const aa = [sA[0] / t, sA[1] / t], dd = [sD[0] / t, sD[1] / t];
+        // exploitability: best response gap for both players
+        const brAtk = Math.max(A[0][0] * dd[0] + A[0][1] * dd[1], A[1][0] * dd[0] + A[1][1] * dd[1]);
+        const valNow = aa[0] * (A[0][0] * dd[0] + A[0][1] * dd[1]) + aa[1] * (A[1][0] * dd[0] + A[1][1] * dd[1]);
+        const brDef = Math.min(A[0][0] * aa[0] + A[1][0] * aa[1], A[0][1] * aa[0] + A[1][1] * aa[1]);
+        history.push({ t: t, d0: dd[0], a0: aa[0], gap: (brAtk - valNow) + (valNow - brDef) });
+      }
+    }
+    const aa = [sA[0] / T, sA[1] / T], dd = [sD[0] / T, sD[1] / T];
+    const gv = aa[0] * (A[0][0] * dd[0] + A[0][1] * dd[1]) + aa[1] * (A[1][0] * dd[0] + A[1][1] * dd[1]);
+    return { aa, dd, gv, history };
+  }
+
+  function draw(history) {
+    const cv = $("cfr-chart"), ctx = cv.getContext("2d");
+    const css = getComputedStyle(document.documentElement);
+    const accent = css.getPropertyValue("--accent").trim() || "#14635c";
+    const softc = "#8a94a3";
+    const W = cv.width, H = cv.height, padL = 46, padB = 30, padT = 14, padR = 10;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = "12px system-ui";
+    ctx.fillStyle = css.getPropertyValue("--text-soft").trim() || "#777";
+    ctx.strokeStyle = css.getPropertyValue("--border").trim() || "#ccc";
+    // axes
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+    ctx.fillText("1.0", 18, padT + 8); ctx.fillText("0.0", 18, H - padB + 4);
+    ctx.fillText("iteration →", W / 2 - 26, H - 8);
+    const n = history.length;
+    const x = (i) => padL + (i / (n - 1)) * (W - padL - padR);
+    const y = (v) => padT + (1 - Math.max(0, Math.min(1, v))) * (H - padT - padB);
+    const line = (key, color, dash) => {
+      ctx.beginPath(); ctx.setLineDash(dash || []);
+      history.forEach((h, i) => { const v = key(h); i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); });
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    };
+    line((h) => h.d0, accent);
+    line((h) => h.a0, softc);
+    line((h) => h.gap, "#c0603a", [5, 4]);
+    // legend
+    const leg = [["Defender: P(Neural net)", accent], ["Attacker: P(APGD)", softc], ["Exploitability gap", "#c0603a"]];
+    leg.forEach((l, i) => {
+      ctx.fillStyle = l[1]; ctx.fillRect(padL + 10 + i * 190, padT + 4, 12, 4);
+      ctx.fillStyle = css.getPropertyValue("--text").trim() || "#222";
+      ctx.fillText(l[0], padL + 27 + i * 190, padT + 10);
+    });
+  }
+
+  function update() {
+    ids.forEach((id) => { $(id + "v").textContent = parseFloat($(id).value).toFixed(2); });
+    const A = [
+      [parseFloat($("a11").value), parseFloat($("a12").value)],
+      [parseFloat($("a21").value), parseFloat($("a22").value)],
+    ];
+    const r = runCFR(A);
+    $("def-ne").textContent = `NN ${(r.dd[0] * 100).toFixed(0)}% / RF ${(r.dd[1] * 100).toFixed(0)}%`;
+    $("atk-ne").textContent = `APGD ${(r.aa[0] * 100).toFixed(0)}% / Bdry ${(r.aa[1] * 100).toFixed(0)}%`;
+    $("gv").textContent = r.gv.toFixed(3);
+    $("expl").textContent = r.history[r.history.length - 1].gap.toExponential(1);
+    draw(r.history);
+  }
+
+  ids.forEach((id) => $(id).addEventListener("input", () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(update);
+  }));
+  document.getElementById("theme-toggle").addEventListener("click", () => setTimeout(update, 50));
+  update();
+})();
+</script>
+</body>
+</html>

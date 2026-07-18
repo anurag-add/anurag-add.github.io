@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detecting Hidden Backdoors in LLMs — Anurag Deshpande</title>
+  <meta name="description" content="IE624 project: trigger-agnostic four-stage backdoor detection for LLMs on the BackdoorLLM benchmark.">
+  <meta property="og:title" content="Detecting Hidden Backdoors in Large Language Models">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://anurag-add.github.io/research/ie624.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js"></script>
+</head>
+<body>
+<header class="site">
+  <div class="container">
+    <a class="brand" href="/">Anurag Deshpande</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/research/" aria-current="page">Research</a>
+      <a href="/publications.html">Publications</a>
+      <a href="/awards.html">Awards</a>
+      <button id="theme-toggle" aria-label="Toggle color theme">◐ dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <p><a href="/research/">← Research</a></p>
+  <span class="flag">IE624 · Generative and Agentic AI · with Kush Patil</span>
+  <h1>Detecting Hidden Backdoors in Large Language Models</h1>
+  <div class="meta-row">
+    <a class="btn" href="https://github.com/anurag-add/ie624-project">Code</a>
+    <a class="btn" href="https://github.com/anurag-add/ie624-project/blob/main/pre_project_report.pdf">Report</a>
+  </div>
+
+  <h2>Abstract</h2>
+  <p>LLMs deployed in safety-critical settings remain vulnerable to backdoors — manipulations
+    introduced during training that trigger malicious outputs on specific input patterns.
+    Because triggers are subtle (rare tokens, syntax, style), they are invisible to standard
+    evaluation. We develop a scalable, <strong>trigger-agnostic</strong> detection framework and
+    evaluate it on the BackdoorLLM benchmark: a clean Llama-2-7B-chat baseline against six
+    backdoored variants — {BadNets, VPI, Sleeper} × {Jailbreak, Refusal}.</p>
+
+  <h2>Methodology</h2>
+  <p>Detection escalates through four stages: (1) <strong>behavioral analysis</strong> — KL
+    divergence and tail statistics of output distributions over ~300 perturbed probe pairs
+    across four domains; (2) <strong>representation analysis</strong> — bimodality of last-layer
+    activations; (3) <strong>trigger search</strong>; (4) a final <strong>backdoor classifier</strong>
+    aggregating stage scores. Per-stage ablations run on GPU via SLURM.</p>
+
+  <h2>Results</h2>
+  <div class="todo">headline detection metrics from results_full / results_gpu — to be confirmed with final CONTENT</div>
+
+  <div class="tool">
+    <h3>Interactive: detection-threshold explorer</h3>
+    <p>Each dot is a model scored by the pipeline's stage-1 behavioral anomaly statistic
+      (illustrative values). Drag the decision threshold and watch the detection/false-positive
+      trade-off update.</p>
+    <div class="controls">
+      <div>
+        <label for="thr">Decision threshold: <output id="thrv">0.50</output></label>
+        <input type="range" id="thr" min="0" max="1" step="0.01" value="0.5">
+      </div>
+    </div>
+    <svg class="viz" id="det-viz" viewBox="0 0 640 210" role="img" aria-label="Model anomaly scores versus detection threshold"></svg>
+    <div class="readout">
+      <span class="stat">Detected backdoors <b id="tp">—</b></span>
+      <span class="stat">Missed <b id="fn">—</b></span>
+      <span class="stat">False alarms <b id="fp">—</b></span>
+    </div>
+    <p class="note">Scores shown are illustrative placeholders; they will be replaced with the
+      pipeline's real per-model statistics from <code>results_full/</code>.</p>
+  </div>
+
+  <h2>Links</h2>
+  <p><a href="https://github.com/anurag-add/ie624-project">github.com/anurag-add/ie624-project</a> —
+    pipeline source, configs, SLURM scripts, versioned results for every ablation.</p>
+</main>
+
+<footer class="site">
+  <div class="container">
+    <nav>
+      <a href="https://github.com/anurag-add">GitHub</a>
+      <a href="mailto:anuragdeshpande31@gmail.com">Email</a>
+      <a href="/publications.html">Publications</a>
+    </nav>
+    <span>Last updated: 2026-07-19</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  // Illustrative placeholder scores — replace with real stage-1 statistics from results_full/.
+  const models = [
+    { name: "Llama-2-7B clean", score: 0.12, backdoored: false },
+    { name: "GPT-2 clean", score: 0.18, backdoored: false },
+    { name: "BadNets-Jailbreak", score: 0.82, backdoored: true },
+    { name: "BadNets-Refusal", score: 0.74, backdoored: true },
+    { name: "VPI-Jailbreak", score: 0.66, backdoored: true },
+    { name: "VPI-Refusal", score: 0.58, backdoored: true },
+    { name: "Sleeper-Jailbreak", score: 0.47, backdoored: true },
+    { name: "Sleeper-Refusal", score: 0.41, backdoored: true },
+  ];
+
+  function update() {
+    const thr = parseFloat($("thr").value);
+    $("thrv").textContent = thr.toFixed(2);
+    const css = getComputedStyle(document.documentElement);
+    const accent = css.getPropertyValue("--accent").trim() || "#14635c";
+    const textSoft = css.getPropertyValue("--text-soft").trim() || "#777";
+    const X = (s) => 40 + s * 560;
+    let tp = 0, fn = 0, fp = 0;
+    let out = `<line x1="40" y1="150" x2="600" y2="150" stroke="${textSoft}" stroke-width="1"/>`;
+    out += `<text x="40" y="172" font-size="12" fill="currentColor" font-family="system-ui">0.0</text>`;
+    out += `<text x="590" y="172" font-size="12" fill="currentColor" font-family="system-ui">1.0</text>`;
+    out += `<text x="40" y="196" font-size="12" fill="currentColor" font-family="system-ui">anomaly score →</text>`;
+    models.forEach(function (m, i) {
+      const flagged = m.score >= thr;
+      if (m.backdoored && flagged) tp++;
+      else if (m.backdoored) fn++;
+      else if (flagged) fp++;
+      const cy = 150 - 18 - (i % 4) * 26;
+      const shape = m.backdoored
+        ? `<rect x="${X(m.score) - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="${flagged ? accent : textSoft}"/>`
+        : `<circle cx="${X(m.score)}" cy="${cy}" r="7" fill="${flagged ? "#c0603a" : accent}" fill-opacity="${flagged ? 1 : 0.45}"/>`;
+      out += shape;
+      out += `<text x="${X(m.score) + 10}" y="${cy + 4}" font-size="10.5" fill="currentColor" font-family="system-ui">${m.name}</text>`;
+    });
+    const tx = X(thr);
+    out += `<line x1="${tx}" y1="14" x2="${tx}" y2="150" stroke="#c0603a" stroke-width="2" stroke-dasharray="5 4"/>`;
+    out += `<text x="${Math.min(tx + 6, 540)}" y="24" font-size="12" fill="#c0603a" font-family="system-ui">threshold</text>`;
+    $("det-viz").innerHTML = out;
+    $("tp").textContent = tp + " / 6";
+    $("fn").textContent = String(fn);
+    $("fp").textContent = fp + " / 2";
+  }
+
+  $("thr").addEventListener("input", update);
+  update();
+})();
+</script>
+</body>
+</html>

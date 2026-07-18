@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research — Anurag Deshpande</title>
+  <meta name="description" content="Research projects: security games, adversarial ML, LLM safety, credit modelling.">
+  <meta property="og:title" content="Research — Anurag Deshpande">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://anurag-add.github.io/research/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js"></script>
+</head>
+<body>
+<header class="site">
+  <div class="container">
+    <a class="brand" href="/">Anurag Deshpande</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/research/" aria-current="page">Research</a>
+      <a href="/publications.html">Publications</a>
+      <a href="/awards.html">Awards</a>
+      <button id="theme-toggle" aria-label="Toggle color theme">◐ dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container wide">
+  <h1>Research</h1>
+  <p>Each project page includes the abstract, methodology, results, links to code and papers,
+     and an interactive tool that runs entirely in your browser.</p>
+
+  <div class="card-grid">
+    <div class="card">
+      <span class="flag">Flagship · Dual Degree Project</span>
+      <h3><a href="/research/ddp.html">AI for Security Planning: A Game-Theoretic Approach</a></h3>
+      <p>Static Stackelberg security games (DOBSS, MIQP→MILP, LP speed-ups) through dynamic
+        multi-round stochastic games with imperfect information, solved by CFR and an exact
+        sub-second SPNE solver — deployed as a patrol-planning decision-support demonstrator.</p>
+      <div class="tags"><span class="tag">SSG</span><span class="tag">MILP</span><span class="tag">IIEFG</span><span class="tag">CFR</span><span class="tag">SPNE</span></div>
+    </div>
+    <div class="card">
+      <span class="flag">DS606</span>
+      <h3><a href="/research/ds606.html">Robust ML as an Imperfect-Information Extensive-Form Game</a></h3>
+      <p>Attacker and defender pick attacks and classifiers over three signalled rounds;
+        CFR / Double Oracle / Stackelberg LP give mixed-strategy equilibria with provable
+        minimax accuracy guarantees across 6 defenders and 7 attacks.</p>
+      <div class="tags"><span class="tag">adversarial ML</span><span class="tag">EFG</span><span class="tag">CFR</span></div>
+    </div>
+    <div class="card">
+      <span class="flag">IE624</span>
+      <h3><a href="/research/ie624.html">Detecting Hidden Backdoors in LLMs</a></h3>
+      <p>Four-stage, trigger-agnostic detection pipeline (behavioral → representation →
+        trigger search → classifier) evaluated on BackdoorLLM: Llama-2-7B with BadNets,
+        VPI and Sleeper backdoors.</p>
+      <div class="tags"><span class="tag">LLM safety</span><span class="tag">backdoors</span></div>
+    </div>
+    <div class="card">
+      <span class="flag">Industry · Case study</span>
+      <h3><a href="/research/vkc-credit-modelling.html">VKC AI Credit Modelling</a></h3>
+      <p>Credit risk modelling with machine learning. The code is private; this case study
+        summarises the approach and shareable results.</p>
+      <div class="tags"><span class="tag">credit risk</span><span class="tag">ML</span></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="container">
+    <nav>
+      <a href="https://github.com/anurag-add">GitHub</a>
+      <a href="mailto:anuragdeshpande31@gmail.com">Email</a>
+      <a href="/publications.html">Publications</a>
+    </nav>
+    <span>Last updated: 2026-07-19</span>
+  </div>
+</footer>
+</body>
+</html>

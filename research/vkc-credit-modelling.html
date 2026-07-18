@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VKC AI Credit Modelling — Anurag Deshpande</title>
+  <meta name="description" content="Case study: AI-driven credit risk modelling (private industry work).">
+  <meta property="og:title" content="VKC AI Credit Modelling — Case Study">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://anurag-add.github.io/research/vkc-credit-modelling.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js"></script>
+</head>
+<body>
+<header class="site">
+  <div class="container">
+    <a class="brand" href="/">Anurag Deshpande</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/research/" aria-current="page">Research</a>
+      <a href="/publications.html">Publications</a>
+      <a href="/awards.html">Awards</a>
+      <button id="theme-toggle" aria-label="Toggle color theme">◐ dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <p><a href="/research/">← Research</a></p>
+  <span class="flag">Industry · Case study (code private)</span>
+  <h1>VKC AI Credit Modelling</h1>
+
+  <h2>Overview</h2>
+  <div class="todo">description of the VKC credit modelling work from CONTENT — problem, data
+    scale, modelling approach, and which results are cleared for public sharing</div>
+
+  <h2>Approach</h2>
+  <div class="todo">methodology summary from CONTENT (feature engineering, model family,
+    validation scheme)</div>
+
+  <h2>Key results</h2>
+  <div class="todo">shareable metrics from CONTENT</div>
+
+  <div class="tool">
+    <h3>Interactive: credit-approval threshold simulator</h3>
+    <p>A credit model scores applicants; the lender picks an approval cutoff. Move the cutoff
+      and the risk appetite to see the approval rate, expected default rate among approved
+      loans, and the trade-off the model navigates. Data shown is synthetic.</p>
+    <div class="controls">
+      <div>
+        <label for="cut">Approval cutoff (score): <output id="cutv">600</output></label>
+        <input type="range" id="cut" min="400" max="800" step="5" value="600">
+      </div>
+      <div>
+        <label for="sep">Model discrimination (separation): <output id="sepv">1.2</output></label>
+        <input type="range" id="sep" min="0.2" max="2.5" step="0.1" value="1.2">
+      </div>
+    </div>
+    <svg class="viz" id="credit-viz" viewBox="0 0 640 230" role="img" aria-label="Score distributions of good and defaulting borrowers with approval cutoff"></svg>
+    <div class="readout">
+      <span class="stat">Approval rate <b id="appr">—</b></span>
+      <span class="stat">Default rate (approved) <b id="defr">—</b></span>
+      <span class="stat">Good loans declined <b id="miss">—</b></span>
+    </div>
+    <p class="note">Synthetic illustration of the score-cutoff trade-off central to credit
+      decisioning; real model characteristics stay private.</p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="container">
+    <nav>
+      <a href="https://github.com/anurag-add">GitHub</a>
+      <a href="mailto:anuragdeshpande31@gmail.com">Email</a>
+      <a href="/publications.html">Publications</a>
+    </nav>
+    <span>Last updated: 2026-07-19</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const norm = (x, mu, sd) => Math.exp(-0.5 * Math.pow((x - mu) / sd, 2)) / (sd * Math.sqrt(2 * Math.PI));
+  const erf = (z) => {
+    const t = 1 / (1 + 0.3275911 * Math.abs(z));
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+    return z >= 0 ? y : -y;
+  };
+  const cdf = (x, mu, sd) => 0.5 * (1 + erf((x - mu) / (sd * Math.SQRT2)));
+
+  function update() {
+    const cut = parseFloat($("cut").value);
+    const sep = parseFloat($("sep").value);
+    $("cutv").textContent = cut; $("sepv").textContent = sep.toFixed(1);
+    const sd = 60, base = 590, half = sep * sd * 0.5;
+    const muBad = base - half, muGood = base + half;
+    const pBad = 0.2, pGood = 0.8; // population mix
+
+    const apprGood = 1 - cdf(cut, muGood, sd);
+    const apprBad = 1 - cdf(cut, muBad, sd);
+    const apprRate = pGood * apprGood + pBad * apprBad;
+    const defRate = apprRate > 1e-9 ? (pBad * apprBad) / apprRate : 0;
+
+    $("appr").textContent = (apprRate * 100).toFixed(1) + "%";
+    $("defr").textContent = (defRate * 100).toFixed(1) + "%";
+    $("miss").textContent = ((1 - apprGood) * 100).toFixed(1) + "%";
+
+    const css = getComputedStyle(document.documentElement);
+    const accent = css.getPropertyValue("--accent").trim() || "#14635c";
+    const X = (s) => 40 + ((s - 350) / 500) * 560;
+    const Y = (d) => 180 - d * 22000;
+    const path = (mu, color, fillOp) => {
+      let d = "";
+      for (let s = 350; s <= 850; s += 5) d += (s === 350 ? "M" : "L") + X(s).toFixed(1) + " " + Y(norm(s, mu, sd)).toFixed(1) + " ";
+      return `<path d="${d}L${X(850)} 180 L${X(350)} 180 Z" fill="${color}" fill-opacity="${fillOp}" stroke="${color}" stroke-width="2"/>`;
+    };
+    let out = `<line x1="40" y1="180" x2="600" y2="180" stroke="currentColor" stroke-opacity="0.4"/>`;
+    out += path(muBad, "#c0603a", 0.18);
+    out += path(muGood, accent, 0.18);
+    const cx = X(cut);
+    out += `<line x1="${cx}" y1="20" x2="${cx}" y2="180" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>`;
+    out += `<text x="${Math.min(cx + 6, 520)}" y="32" font-size="12" fill="currentColor" font-family="system-ui">approve →</text>`;
+    out += `<text x="${X(muBad) - 30}" y="${Y(norm(muBad, muBad, sd)) - 8}" font-size="12" fill="#c0603a" font-family="system-ui">defaulters</text>`;
+    out += `<text x="${X(muGood) - 12}" y="${Y(norm(muGood, muGood, sd)) - 8}" font-size="12" fill="${accent}" font-family="system-ui">good borrowers</text>`;
+    out += `<text x="40" y="205" font-size="12" fill="currentColor" font-family="system-ui">350</text>`;
+    out += `<text x="580" y="205" font-size="12" fill="currentColor" font-family="system-ui">850</text>`;
+    out += `<text x="290" y="205" font-size="12" fill="currentColor" font-family="system-ui">credit score</text>`;
+    $("credit-viz").innerHTML = out;
+  }
+
+  ["cut", "sep"].forEach((id) => $(id).addEventListener("input", update));
+  update();
+})();
+</script>
+</body>
+</html>
